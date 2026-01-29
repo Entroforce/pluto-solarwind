@@ -9,7 +9,7 @@
 void average_boundary(boundary_data* today_solarwind_data, boundary_data** daily_solarwind_data,
                       cme_timeline_t* cme_timeline,
                       Grid* grid, int local_j, int local_k,
-                      double* D, double* V1, double* T, double* B1, double* B3, double x1, int step_count) {
+                      double* D, double* V1, double* T, double* B1, double* B3, double* BP, double x1, int step_count) {
     double j, k;
     map_to_global_indexes(local_j, local_k, &j, &k);
 
@@ -31,13 +31,13 @@ void average_boundary(boundary_data* today_solarwind_data, boundary_data** daily
                         cme_segment->right_frame_index,
                         k, j,
                         t,
-                        x1, D, V1, T, B1, B3);
+                        x1, D, V1, T, B1, B3, BP);
     } else {
         if (step_count == MAX_DEBUG_STEPS) {
             printLog("[AVERAGE AMBIENT] t: %lf\n", t);
         }
 
-        interpolate_ambient(today_solarwind_data, k, j, t, x1, D, V1, T, B1, B3);
+        interpolate_ambient(today_solarwind_data, k, j, t, x1, D, V1, T, B1, B3, BP);
     }
 }
 

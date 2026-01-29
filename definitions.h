@@ -5,7 +5,7 @@
 #define  COOLING                        NO
 #define  RECONSTRUCTION                 LINEAR
 #define  TIME_STEPPING                  EULER
-#define  NTRACER                        0
+#define  NTRACER                        1
 #define  PARTICLES                      NO
 #define  USER_DEF_PARAMETERS            2
 

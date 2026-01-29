@@ -107,6 +107,7 @@ void Init (double *v, double x1, double x2, double x3)
     v[AX1] = 0.0;
     v[AX2] = 0.0;
     v[AX3] = 0.0;
+    v[TRC] = 0.0;
     #endif
 
     g_OmegaZ = +2.0 * CONST_PI / 365.25;
@@ -188,12 +189,12 @@ void UserDefBoundary (const Data *d, RBox *box, int side, Grid *grid)
     int i, j, k;
     if (side == X1_BEG && box->vpos == CENTER) {
         BOX_LOOP(box, k, j, i) {
-            double D, V1, T, B1, B3;
+            double D, V1, T, B1, B3, BP;
 
             if (g_inputParam[DAILYBC]) {
-                daily_boundary(daily_solarwind_data, cme_timeline, grid, i, j, k, &D, &V1, &T, &B1, &B3, x1[i], step_count);
+                daily_boundary(daily_solarwind_data, cme_timeline, grid, i, j, k, &D, &V1, &T, &B1, &B3, &BP, x1[i], step_count);
             } else {
-                average_boundary(today_solarwind_data, daily_solarwind_data, cme_timeline, grid, j, k, &D, &V1, &T, &B1, &B3, x1[i], step_count);
+                average_boundary(today_solarwind_data, daily_solarwind_data, cme_timeline, grid, j, k, &D, &V1, &T, &B1, &B3, &BP, x1[i], step_count);
             }
 
             if (step_count == MAX_DEBUG_STEPS) {
@@ -218,6 +219,9 @@ void UserDefBoundary (const Data *d, RBox *box, int side, Grid *grid)
             d->Vc[BX1][k][j][i] = B1 * 1e4 / sqrt(4.0 * CONST_PI * UNIT_DENSITY) / UNIT_VELOCITY;
             d->Vc[BX2][k][j][i] = 0.;
             d->Vc[BX3][k][j][i] = B3 * 1e4 / sqrt(4.0 * CONST_PI * UNIT_DENSITY) / UNIT_VELOCITY;
+            #ifdef NTRACER
+            d->Vc[TRC][k][j][i] = BP * 100.0;
+            #endif
         }
     }
 

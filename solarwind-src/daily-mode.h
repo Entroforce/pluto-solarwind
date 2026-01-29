@@ -45,7 +45,7 @@ void process_daily_cme(
         boundary_data** daily_solarwind_data, cme_timeline_t* cme_timeline,
         const int cme_index, const double t, const double daily_solarwind_time,
         const double j, const double k,
-        double* D, double* V1, double* T, double* B1, double* B3, double x1) {
+        double* D, double* V1, double* T, double* B1, double* B3, double* BP, double x1) {
     const cme_segment_t* cme_segment = &cme_timeline->cme_segments[cme_index];
     const boundary_data* cme_solarwind_data = daily_solarwind_data[cme_segment->daily_idx];
     const double t_between_cmes
@@ -56,20 +56,20 @@ void process_daily_cme(
                     cme_segment->right_frame_index,
                     k, j,
                     convert_to_pluto_time(t_between_cmes),
-                    x1, D, V1, T, B1, B3);
+                    x1, D, V1, T, B1, B3, BP);
 }
 
 void process_daily_ambient(
         boundary_data** daily_solarwind_data, const int daily_idx,
         const double daily_solarwind_time, const double j, const double k,
-        double* D, double* V1, double* T, double* B1, double* B3, double x1,
+        double* D, double* V1, double* T, double* B1, double* B3, double* BP, double x1,
         int force_single_ambient) {
-    interpolate_ambient(daily_solarwind_data[daily_idx], k, j, daily_solarwind_time, x1, D, V1, T, B1, B3);
+    interpolate_ambient(daily_solarwind_data[daily_idx], k, j, daily_solarwind_time, x1, D, V1, T, B1, B3, BP);
 
     if (daily_idx > 0 && !force_single_ambient) {
-        double Dnext, V1next, Tnext, B1next, B3next;
+        double Dnext, V1next, Tnext, B1next, B3next, BPnext;
 
-        interpolate_ambient(daily_solarwind_data[daily_idx - 1], k, j, daily_solarwind_time - 1, x1, &Dnext, &V1next, &Tnext, &B1next, &B3next);
+        interpolate_ambient(daily_solarwind_data[daily_idx - 1], k, j, daily_solarwind_time - 1, x1, &Dnext, &V1next, &Tnext, &B1next, &B3next, &BPnext);
 
         double q = normalize_time(daily_solarwind_time, 0.0, daily_solarwind_data[daily_idx - 1]->pluto_time_from_main_bnd - daily_solarwind_data[daily_idx]->pluto_time_from_main_bnd);
         if (fabs(q) > 1) {
@@ -82,13 +82,14 @@ void process_daily_ambient(
         *T  = lerp(*T,  Tnext,  q);
         *B1 = lerp(*B1, B1next, q);
         *B3 = lerp(*B3, B3next, q);
+        *BP = lerp(*BP, BPnext, q);
     }
 }
 
 //// !!! может произойти такое, что время самого раннего bnd будет >-10, это надо дополнительно учесть
 void daily_boundary(boundary_data** daily_solarwind_data, cme_timeline_t* cme_timeline,
                     Grid* grid, int _i, int local_j, int local_k,
-                    double* D, double* V1, double* T, double* B1, double* B3, double x1, int step_count) {
+                    double* D, double* V1, double* T, double* B1, double* B3, double* BP, double x1, int step_count) {
     double j, k;
     map_to_global_indexes(local_j, local_k, &j, &k);
 
@@ -110,10 +111,10 @@ void daily_boundary(boundary_data** daily_solarwind_data, cme_timeline_t* cme_ti
     if (cme_index >= 0 && cme_index < (int) cme_timeline->len) {
         process_daily_cme(daily_solarwind_data, cme_timeline,
                           cme_index, t, daily_solarwind_time,
-                          j, k, D, V1, T, B1, B3, x1);
+                          j, k, D, V1, T, B1, B3, BP, x1);
     } else {
         process_daily_ambient(daily_solarwind_data, daily_idx, daily_solarwind_time,
-                              j, k, D, V1, T, B1, B3, x1, force_single_ambient);
+                              j, k, D, V1, T, B1, B3, BP, x1, force_single_ambient);
     }
 }
 
