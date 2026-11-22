@@ -982,10 +982,16 @@ void AMRLevelPluto::readCheckpointLevel(HDF5Handle& a_handle)
     pout() << endl;
   }
 
-  // Reshape sweep with new grids
-  m_UNew.define(m_grids,m_numStates);
+  // Reshape sweep with new grids.
+  // m_UNew/m_UOld need m_numGhost ghost zones, as in regrid() and
+  // initialGrid(): tagCells() -> computeRefGradient() reads one zone
+  // outside each box, so without ghosts the first regrid after a
+  // restart reads past the arrays (segmentation fault). read() redefines
+  // its LevelData with the ghosts stored in the file, so read into a
+  // temporary and copy.
+  LevelData<FArrayBox> readU;
   const int dataStatus = read<FArrayBox>(a_handle,
-                                         m_UNew,
+                                         readU,
                                          "data",
                                          m_grids);
 
@@ -994,7 +1000,10 @@ void AMRLevelPluto::readCheckpointLevel(HDF5Handle& a_handle)
     MayDay::Error("AMRLevelPluto::readCheckpointLevel: file does not contain sweep data");
   }
 
-  m_UOld.define(m_grids,m_numStates);
+  IntVect ivGhost = m_numGhost*IntVect::Unit;
+  m_UNew.define(m_grids,m_numStates,ivGhost);
+  readU.copyTo(readU.interval(), m_UNew, m_UNew.interval());
+  m_UOld.define(m_grids,m_numStates,ivGhost);
 
   // Set up data structures
   levelSetup();

@@ -5,6 +5,14 @@ using std::string;
 #include "PatchPluto.H"
 #include "LoHiSide.H"
 
+#ifdef SOLARWIND_TAGGING
+ /* project criterion (shocks + heliospheric current sheet), needs all
+    conserved variables: same path as CHOMBO_REF_VAR == -1 */
+ #undef  CHOMBO_REF_VAR
+ #define CHOMBO_REF_VAR -1
+ #include "solarwind-src/amr-tagging.h"
+#endif
+
 static void computeRefVar(double ***UU[], double ***q, double, RBox *Ubox);
 
 #if (EOS != ISOTHERMAL) && (ENTROPY_SWITCH == NO)
@@ -159,6 +167,9 @@ void PatchPluto::computeRefGradient(FArrayBox& gFab, FArrayBox& UFab,
      (REF_CRIT = 1) or 2nd (REF_CRIT = 2) derivative error norm. 
    ---------------------------------------------------------------- */
 
+#ifdef SOLARWIND_TAGGING
+  solarwind_tag(UU, grad, &Gbox, m_dx, m_domain.size(IDIR), m_domain.size(JDIR));
+#else
   BOX_LOOP(&Gbox, k, j, i){
     x3 = (k + 0.5)*m_dx*g_x3stretch + g_domBeg[KDIR];
     x2 = (j + 0.5)*m_dx*g_x2stretch + g_domBeg[JDIR];
@@ -239,6 +250,7 @@ void PatchPluto::computeRefGradient(FArrayBox& gFab, FArrayBox& UFab,
     grad[k][j][i] = sqrt(gr2);
 #endif
   }
+#endif /* SOLARWIND_TAGGING */
 
 /* --------------------------------------------------------------
    6. Free array

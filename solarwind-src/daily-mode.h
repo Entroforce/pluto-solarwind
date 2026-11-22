@@ -90,7 +90,7 @@ void daily_boundary(boundary_data** daily_solarwind_data, cme_timeline_t* cme_ti
                     Grid* grid, int _i, int local_j, int local_k,
                     double* D, double* V1, double* T, double* B1, double* B3, double x1, int step_count) {
     double j, k;
-    map_to_global_indexes(local_j, local_k, &j, &k);
+    map_to_global_indexes(grid, local_j, local_k, &j, &k);
 
     double t = g_time + g_inputParam[DATESHIFT];
     int daily_idx = get_daily_idx_by_time(daily_solarwind_data, t);

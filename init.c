@@ -20,6 +20,7 @@
 #include "solarwind-src/daily-mode.h"
 #include "solarwind-src/average-mode.h"
 #include "solarwind-src/cme-timeline.h"
+#include "solarwind-src/spheromak.h"
 
 int step_count = 0;
 int bnd_read = 0;
@@ -52,6 +53,7 @@ void read_bnds() {
     }
     printLog("\n%ld\n", cme_timeline->len);
 
+    spheromak_read("spheromak.ini");
     bnd_read = 1;
 }
 
@@ -186,11 +188,37 @@ void UserDefBoundary (const Data *d, RBox *box, int side, Grid *grid)
     const double* x3 = grid->x[KDIR];
 
     int i, j, k;
+    /* Init() is not called on restart (PLUTO-Chombo reads the state from a
+       checkpoint), so make sure the boundary data are loaded here too */
+    read_bnds();
     if (side == X1_BEG && box->vpos == CENTER) {
         BOX_LOOP(box, k, j, i) {
             double D, V1, T, B1, B3;
 
-            if (g_inputParam[DAILYBC]) {
+            if (g_sph.on) {
+                /* spheromak replaces the cone frames: ambient wind + spheromak */
+                double jj, kk;
+                map_to_global_indexes(grid, j, k, &jj, &kk);
+                interpolate_ambient(today_solarwind_data, (int) kk, (int) jj,
+                                    g_time + g_inputParam[DATESHIFT], x1[i], &D, &V1, &T, &B1, &B3);
+                double srho, sT, sv[3], sB[3];
+                if (spheromak_state(x1[i], x2[j], x3[k], g_time + g_inputParam[DATESHIFT],
+                                    &srho, &sT, sv, sB)) {
+                    const double bunit = 1e4 / sqrt(4.0 * CONST_PI * UNIT_DENSITY) / UNIT_VELOCITY;
+                    const double kms = 86400 / 149597870.7;
+                    d->Vc[RHO][k][j][i] = srho / CONST_mp / 1000.0;
+                    d->Vc[VX1][k][j][i] = sv[0] * kms;
+                    d->Vc[VX2][k][j][i] = sv[1] * kms;
+                    d->Vc[VX3][k][j][i] = sv[2] * kms - g_OmegaZ * x1[i] * sin(x2[j]);
+                    #if HAVE_ENERGY
+                    d->Vc[PRS][k][j][i] = d->Vc[RHO][k][j][i] * sT / (KELVIN * MeanMolecularWeight(NULL));
+                    #endif
+                    d->Vc[BX1][k][j][i] = sB[0] * bunit;
+                    d->Vc[BX2][k][j][i] = sB[1] * bunit;
+                    d->Vc[BX3][k][j][i] = sB[2] * bunit;
+                    continue;
+                }
+            } else if (g_inputParam[DAILYBC]) {
                 daily_boundary(daily_solarwind_data, cme_timeline, grid, i, j, k, &D, &V1, &T, &B1, &B3, x1[i], step_count);
             } else {
                 average_boundary(today_solarwind_data, daily_solarwind_data, cme_timeline, grid, j, k, &D, &V1, &T, &B1, &B3, x1[i], step_count);
